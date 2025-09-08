@@ -1,6 +1,6 @@
 <?php
 
-function wp_mail() {
+function fp_mail() {
 	// do nothing
 }
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_CLI;
+namespace FP_CLI;
 
 /**
  * Run a system process, and learn what happened.

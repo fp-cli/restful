@@ -2,7 +2,7 @@
 
 use Behat\Gherkin\Node\PyStringNode,
     Behat\Gherkin\Node\TableNode,
-    WP_CLI\Process;
+    FP_CLI\Process;
 
 $steps->Given( '/^an empty directory$/',
 	function ( $world ) {
@@ -20,18 +20,18 @@ $steps->Given( '/^an? ([^\s]+) file:$/',
 	function ( $world, $path, PyStringNode $content ) {
 		$content = (string) $content . "\n";
 		$full_path = $world->variables['RUN_DIR'] . "/$path";
-		Process::create( \WP_CLI\utils\esc_cmd( 'mkdir -p %s', dirname( $full_path ) ) )->run_check();
+		Process::create( \FP_CLI\utils\esc_cmd( 'mkdir -p %s', dirname( $full_path ) ) )->run_check();
 		file_put_contents( $full_path, $content );
 	}
 );
 
-$steps->Given( '/^WP files$/',
+$steps->Given( '/^FP files$/',
 	function ( $world ) {
-		$world->download_wp();
+		$world->download_fp();
 	}
 );
 
-$steps->Given( '/^wp-config\.php$/',
+$steps->Given( '/^fp-config\.php$/',
 	function ( $world ) {
 		$world->create_config();
 	}
@@ -43,48 +43,48 @@ $steps->Given( '/^a database$/',
 	}
 );
 
-$steps->Given( '/^a WP install$/',
+$steps->Given( '/^a FP install$/',
 	function ( $world ) {
-		$world->install_wp();
+		$world->install_fp();
 	}
 );
 
-$steps->Given( "/^a WP install in '([^\s]+)'$/",
+$steps->Given( "/^a FP install in '([^\s]+)'$/",
 	function ( $world, $subdir ) {
-		$world->install_wp( $subdir );
+		$world->install_fp( $subdir );
 	}
 );
 
-$steps->Given( '/^a WP multisite (subdirectory|subdomain)?\s?install$/',
+$steps->Given( '/^a FP multisite (subdirectory|subdomain)?\s?install$/',
 	function ( $world, $type = 'subdirectory' ) {
-		$world->install_wp();
+		$world->install_fp();
 		$subdomains = ! empty( $type ) && 'subdomain' === $type ? 1 : 0;
-		$world->proc( 'wp core install-network', array( 'title' => 'WP CLI Network', 'subdomains' => $subdomains ) )->run_check();
+		$world->proc( 'fp core install-network', array( 'title' => 'FP CLI Network', 'subdomains' => $subdomains ) )->run_check();
 	}
 );
 
 $steps->Given( '/^these installed and active plugins:$/',
 	function( $world, $stream ) {
 		$plugins = implode( ' ', array_map( 'trim', explode( PHP_EOL, (string)$stream ) ) );
-		$world->proc( "wp plugin install $plugins --activate" )->run_check();
+		$world->proc( "fp plugin install $plugins --activate" )->run_check();
 	}
 );
 
-$steps->Given( '/^a custom wp-content directory$/',
+$steps->Given( '/^a custom fp-content directory$/',
 	function ( $world ) {
-		$wp_config_path = $world->variables['RUN_DIR'] . "/wp-config.php";
+		$fp_config_path = $world->variables['RUN_DIR'] . "/fp-config.php";
 
-		$wp_config_code = file_get_contents( $wp_config_path );
+		$fp_config_code = file_get_contents( $fp_config_path );
 
-		$world->move_files( 'wp-content', 'my-content' );
-		$world->add_line_to_wp_config( $wp_config_code,
-			"define( 'WP_CONTENT_DIR', dirname(__FILE__) . '/my-content' );" );
+		$world->move_files( 'fp-content', 'my-content' );
+		$world->add_line_to_fp_config( $fp_config_code,
+			"define( 'FP_CONTENT_DIR', dirname(__FILE__) . '/my-content' );" );
 
 		$world->move_files( 'my-content/plugins', 'my-plugins' );
-		$world->add_line_to_wp_config( $wp_config_code,
-			"define( 'WP_PLUGIN_DIR', __DIR__ . '/my-plugins' );" );
+		$world->add_line_to_fp_config( $fp_config_code,
+			"define( 'FP_PLUGIN_DIR', __DIR__ . '/my-plugins' );" );
 
-		file_put_contents( $wp_config_path, $wp_config_code );
+		file_put_contents( $fp_config_path, $fp_config_code );
 	}
 );
 
@@ -97,7 +97,7 @@ $steps->Given( '/^download:$/',
 				continue;
 			}
 
-			Process::create( \WP_CLI\Utils\esc_cmd( 'curl -sSL %s > %s', $row['url'], $path ) )->run_check();
+			Process::create( \FP_CLI\Utils\esc_cmd( 'curl -sSL %s > %s', $row['url'], $path ) )->run_check();
 		}
 	}
 );
@@ -143,15 +143,15 @@ $steps->Given( '/^save the (.+) file ([\'].+[^\'])?as \{(\w+)\}$/',
 	}
 );
 
-$steps->Given('/^a misconfigured WP_CONTENT_DIR constant directory$/',
+$steps->Given('/^a misconfigured FP_CONTENT_DIR constant directory$/',
 	function($world) {
-		$wp_config_path = $world->variables['RUN_DIR'] . "/wp-config.php";
+		$fp_config_path = $world->variables['RUN_DIR'] . "/fp-config.php";
 
-		$wp_config_code = file_get_contents( $wp_config_path );
+		$fp_config_code = file_get_contents( $fp_config_path );
 
-		$world->add_line_to_wp_config( $wp_config_code,
-			"define( 'WP_CONTENT_DIR', '' );" );
+		$world->add_line_to_fp_config( $fp_config_code,
+			"define( 'FP_CONTENT_DIR', '' );" );
 
-		file_put_contents( $wp_config_path, $wp_config_code );
+		file_put_contents( $fp_config_path, $fp_config_code );
 	}
 );

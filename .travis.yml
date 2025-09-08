@@ -20,8 +20,8 @@ php:
 
 env:
   global:
-    - WP_CLI_BIN_DIR=/tmp/wp-cli-phar
-    - WP_VERSION=latest
+    - FP_CLI_BIN_DIR=/tmp/fp-cli-phar
+    - FP_VERSION=latest
 
 before_script:
   - bash bin/install-package-tests.sh

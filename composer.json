@@ -1,21 +1,21 @@
 {
-    "name": "wp-cli/restful",
-    "description": "Unlock the potential of the WP REST API at the command line.",
-	"type": "wp-cli-package",
+    "name": "fp-cli/restful",
+    "description": "Unlock the potential of the FP REST API at the command line.",
+	"type": "fp-cli-package",
     "license": "MIT",
     "authors": [
         {
-            "name": "Daniel Bachhuber",
-            "email": "daniel@handbuilt.co"
+            "name": "",
+            "email": ""
         }
     ],
     "minimum-stability": "dev",
     "prefer-stable": true,
     "autoload": {
-        "files": [ "wp-rest-cli.php" ]
+        "files": [ "fp-rest-cli.php" ]
     },
     "require": {
-        "wp-cli/wp-cli": "*"
+        "fp-cli/fp-cli": "*"
     },
     "require-dev": {
         "behat/behat": "~3.15"

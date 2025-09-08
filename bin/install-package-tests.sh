@@ -12,12 +12,12 @@ download() {
     fi
 }
 
-install_wp_cli() {
+install_fp_cli() {
 
-	# the Behat test suite will pick up the executable found in $WP_CLI_BIN_DIR
-	mkdir -p $WP_CLI_BIN_DIR
-	download https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli-nightly.phar $WP_CLI_BIN_DIR/wp
-	chmod +x $WP_CLI_BIN_DIR/wp
+	# the Behat test suite will pick up the executable found in $FP_CLI_BIN_DIR
+	mkdir -p $FP_CLI_BIN_DIR
+	download https://raw.githubusercontent.com/fp-cli/builds/gh-pages/phar/fp-cli-nightly.phar $FP_CLI_BIN_DIR/fp
+	chmod +x $FP_CLI_BIN_DIR/fp
 
 }
 
@@ -31,10 +31,10 @@ download_behat() {
 }
 
 install_db() {
-	mysql -e 'CREATE DATABASE IF NOT EXISTS wp_cli_test;' -uroot
-	mysql -e 'GRANT ALL PRIVILEGES ON wp_cli_test.* TO "wp_cli_test"@"localhost" IDENTIFIED BY "password1"' -uroot
+	mysql -e 'CREATE DATABASE IF NOT EXISTS fp_cli_test;' -uroot
+	mysql -e 'GRANT ALL PRIVILEGES ON fp_cli_test.* TO "fp_cli_test"@"localhost" IDENTIFIED BY "password1"' -uroot
 }
 
-install_wp_cli
+install_fp_cli
 download_behat
 install_db

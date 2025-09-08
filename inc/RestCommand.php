@@ -1,10 +1,10 @@
 <?php
 
-namespace WP_REST_CLI;
+namespace FP_REST_CLI;
 
 use Spyc;
-use WP_CLI;
-use WP_CLI\Utils;
+use FP_CLI;
+use FP_CLI\Utils;
 
 class RestCommand {
 
@@ -61,9 +61,9 @@ class RestCommand {
 	public function create_item( $args, $assoc_args ) {
 		list( $status, $body ) = $this->do_request( 'POST', $this->get_base_route(), $assoc_args );
 		if ( Utils\get_flag_value( $assoc_args, 'porcelain' ) ) {
-			WP_CLI::line( $body['id'] );
+			FP_CLI::line( $body['id'] );
 		} else {
-			WP_CLI::success( "Created {$this->name} {$body['id']}." );
+			FP_CLI::success( "Created {$this->name} {$body['id']}." );
 		}
 	}
 
@@ -81,7 +81,7 @@ class RestCommand {
 
 		$notify = false;
 		if ( 'progress' === $format ) {
-			$notify = \WP_CLI\Utils\make_progress_bar( 'Generating items', $count );
+			$notify = \FP_CLI\Utils\make_progress_bar( 'Generating items', $count );
 		}
 
 		for ( $i = 0; $i < $count; $i++ ) {
@@ -112,12 +112,12 @@ class RestCommand {
 		list( $status, $body ) = $this->do_request( 'DELETE', $this->get_filled_route( $args ), $assoc_args );
 		$id = isset( $body['previous'] ) ? $body['previous']['id'] : $body['id'];
 		if ( Utils\get_flag_value( $assoc_args, 'porcelain' ) ) {
-			WP_CLI::line( $id );
+			FP_CLI::line( $id );
 		} else {
 			if ( empty( $assoc_args['force'] ) ) {
-				WP_CLI::success( "Trashed {$this->name} {$id}." );
+				FP_CLI::success( "Trashed {$this->name} {$id}." );
 			} else {
-				WP_CLI::success( "Deleted {$this->name} {$id}." );
+				FP_CLI::success( "Deleted {$this->name} {$id}." );
 			}
 		}
 	}
@@ -176,7 +176,7 @@ class RestCommand {
 		}
 
 		if ( ! empty( $assoc_args['format'] ) && 'count' === $assoc_args['format'] ) {
-			echo (int) $headers['X-WP-Total'];
+			echo (int) $headers['X-FP-Total'];
 		} else if ( 'headers' === $assoc_args['format'] ) {
 			echo json_encode( $headers );
 		} else if ( 'body' === $assoc_args['format'] ) {
@@ -198,7 +198,7 @@ class RestCommand {
 	 * Compare items between environments.
 	 *
 	 * <alias>
-	 * : Alias for the WordPress site to compare to.
+	 * : Alias for the FinPress site to compare to.
 	 *
 	 * [<resource>]
 	 * : Limit comparison to a specific resource, instead of the collection.
@@ -211,23 +211,23 @@ class RestCommand {
 	public function diff_items( $args, $assoc_args ) {
 
 		list( $alias ) = $args;
-		if ( ! array_key_exists( $alias, WP_CLI::get_runner()->aliases ) ) {
-			WP_CLI::error( "Alias '{$alias}' not found." );
+		if ( ! array_key_exists( $alias, FP_CLI::get_runner()->aliases ) ) {
+			FP_CLI::error( "Alias '{$alias}' not found." );
 		}
 		$resource = isset( $args[1] ) ? $args[1] : null;
 		$fields = Utils\get_flag_value( $assoc_args, 'fields', null );
 
 		list( $from_status, $from_body, $from_headers ) = $this->do_request( 'GET', $this->get_base_route(), array() );
 
-		$php_bin = WP_CLI::get_php_binary();
+		$php_bin = FP_CLI::get_php_binary();
 		$script_path = $GLOBALS['argv'][0];
 		$other_args = implode( ' ', array_map( 'escapeshellarg', array( $alias, 'rest', $this->name, 'list' ) ) );
 		$other_assoc_args = Utils\assoc_args_to_str( array( 'format' => 'envelope' ) );
 		$full_command = "{$php_bin} {$script_path} {$other_args} {$other_assoc_args}";
-		$process = \WP_CLI\Process::create( $full_command, null, array(
+		$process = \FP_CLI\Process::create( $full_command, null, array(
 			'HOME'                 => getenv( 'HOME' ),
-			'WP_CLI_PACKAGES_DIR'  => getenv( 'WP_CLI_PACKAGES_DIR' ),
-			'WP_CLI_CONFIG_PATH'   => getenv( 'WP_CLI_CONFIG_PATH' ),
+			'FP_CLI_PACKAGES_DIR'  => getenv( 'FP_CLI_PACKAGES_DIR' ),
+			'FP_CLI_CONFIG_PATH'   => getenv( 'FP_CLI_CONFIG_PATH' ),
 		) );
 		$result = $process->run();
 		$response = json_decode( $result->stdout, true );
@@ -279,7 +279,7 @@ class RestCommand {
 			}
 		} while( count( $from_body ) || count( $to_body ) );
 
-		WP_CLI::line( \cli\Colors::colorize( "%R(-) {$this->api_url} %G(+) {$to_api_url}%n" ) );
+		FP_CLI::line( \cli\Colors::colorize( "%R(-) {$this->api_url} %G(+) {$to_api_url}%n" ) );
 		foreach( $display_items as $display_item ) {
 			$this->show_difference( $this->name, array( 'from' => $display_item['from'], 'to' => $display_item['to'] ) );
 		}
@@ -293,9 +293,9 @@ class RestCommand {
 	public function update_item( $args, $assoc_args ) {
 		list( $status, $body ) = $this->do_request( 'POST', $this->get_filled_route( $args ), $assoc_args );
 		if ( Utils\get_flag_value( $assoc_args, 'porcelain' ) ) {
-			WP_CLI::line( $body['id'] );
+			FP_CLI::line( $body['id'] );
 		} else {
-			WP_CLI::success( "Updated {$this->name} {$body['id']}." );
+			FP_CLI::success( "Updated {$this->name} {$body['id']}." );
 		}
 	}
 
@@ -308,7 +308,7 @@ class RestCommand {
 		$assoc_args['context'] = 'edit';
 		list( $status, $options_body ) = $this->do_request( 'OPTIONS', $this->get_filled_route( $args ), $assoc_args );
 		if ( empty( $options_body['schema'] ) ) {
-			WP_CLI::error( "Cannot edit - no schema found for resource." );
+			FP_CLI::error( "Cannot edit - no schema found for resource." );
 		}
 		$schema = $options_body['schema'];
 		list( $status, $resource_fields ) = $this->do_request( 'GET', $this->get_filled_route( $args ), $assoc_args );
@@ -336,14 +336,14 @@ class RestCommand {
 			}
 		}
 		if ( empty( $editable_fields ) ) {
-			WP_CLI::error( "Cannot edit - no editable fields found on schema." );
+			FP_CLI::error( "Cannot edit - no editable fields found on schema." );
 		}
 		$ret = Utils\launch_editor_for_input( Spyc::YAMLDump( $editable_fields ), sprintf( 'Editing %s %s', $schema['title'], $args[0] ) );
 		if ( false === $ret ) {
-			WP_CLI::warning( "No edits made." );
+			FP_CLI::warning( "No edits made." );
 		} else {
 			list( $status, $body ) = $this->do_request( 'POST', $this->get_filled_route( $args ),Spyc::YAMLLoadString( $ret ) );
-			WP_CLI::success( "Updated {$schema['title']} {$args[0]}." );
+			FP_CLI::success( "Updated {$schema['title']} {$args[0]}." );
 		}
 	}
 
@@ -358,7 +358,7 @@ class RestCommand {
 			if ( ! defined( 'REST_REQUEST' ) ) {
 				define( 'REST_REQUEST', true );
 			}
-			$request = new \WP_REST_Request( $method, $route );
+			$request = new \FP_REST_Request( $method, $route );
 			if ( in_array( $method, array( 'POST', 'PUT' ) ) ) {
 				$request->set_body_params( $assoc_args );
 			} else {
@@ -367,12 +367,12 @@ class RestCommand {
 				}
 			}
 			if ( defined( 'SAVEQUERIES' ) && SAVEQUERIES ) {
-				$original_queries = is_array( $GLOBALS['wpdb']->queries ) ? array_keys( $GLOBALS['wpdb']->queries ) : array();
+				$original_queries = is_array( $GLOBALS['fpdb']->queries ) ? array_keys( $GLOBALS['fpdb']->queries ) : array();
 			}
 			$response = rest_do_request( $request );
 			if ( defined( 'SAVEQUERIES' ) && SAVEQUERIES ) {
 				$performed_queries = array();
-				foreach( (array) $GLOBALS['wpdb']->queries as $key => $query ) {
+				foreach( (array) $GLOBALS['fpdb']->queries as $key => $query ) {
 					if ( in_array( $key, $original_queries ) ) {
 						continue;
 					}
@@ -391,7 +391,7 @@ class RestCommand {
 					$query_total_time += $query[1];
 				}
 				$slow_query_message = '';
-				if ( $performed_queries && 'rest' === WP_CLI::get_config( 'debug' ) ) {
+				if ( $performed_queries && 'rest' === FP_CLI::get_config( 'debug' ) ) {
 					$slow_query_message .= '. Ordered by slowness, the queries are:' . PHP_EOL;
 					foreach( $performed_queries as $i => $query ) {
 						$i++;
@@ -406,14 +406,14 @@ class RestCommand {
 EOT;
 						$slow_query_message .= PHP_EOL;
 					}
-				} else if ( 'rest' !== WP_CLI::get_config( 'debug' ) ) {
+				} else if ( 'rest' !== FP_CLI::get_config( 'debug' ) ) {
 					$slow_query_message = '. Use --debug=rest to see all queries.';
 				}
 				$query_total_time = round( $query_total_time, 6 );
-				WP_CLI::debug( "REST command executed {$query_count} queries in {$query_total_time} seconds{$slow_query_message}", 'rest' );
+				FP_CLI::debug( "REST command executed {$query_count} queries in {$query_total_time} seconds{$slow_query_message}", 'rest' );
 			}
 			if ( $error = $response->as_error() ) {
-				WP_CLI::error( $error );
+				FP_CLI::error( $error );
 			}
 			return array( $response->get_status(), $response->get_data(), $response->get_headers() );
 		} else if ( 'http' === $this->scope ) {
@@ -429,28 +429,28 @@ EOT;
 			$body = json_decode( $response->body, true );
 			if ( $response->status_code >= 400 ) {
 				if ( ! empty( $body['message'] ) ) {
-					WP_CLI::error( $body['message'] . ' ' . json_encode( array( 'status' => $response->status_code ) ) );
+					FP_CLI::error( $body['message'] . ' ' . json_encode( array( 'status' => $response->status_code ) ) );
 				} else {
 					switch( $response->status_code ) {
 						case 404:
-							WP_CLI::error( "No {$this->name} found." );
+							FP_CLI::error( "No {$this->name} found." );
 							break;
 						default:
-							WP_CLI::error( 'Could not complete request.' );
+							FP_CLI::error( 'Could not complete request.' );
 							break;
 					}
 				}
 			}
 			return array( $response->status_code, json_decode( $response->body, true ), $response->headers->getAll() );
 		}
-		WP_CLI::error( 'Invalid scope for REST command.' );
+		FP_CLI::error( 'Invalid scope for REST command.' );
 	}
 
 	/**
 	 * Get Formatter object based on supplied parameters.
 	 *
 	 * @param array $assoc_args Parameters passed to command. Determines formatting.
-	 * @return \WP_CLI\Formatter
+	 * @return \FP_CLI\Formatter
 	 */
 	protected function get_formatter( &$assoc_args ) {
 		if ( ! empty( $assoc_args['fields'] ) ) {
@@ -466,7 +466,7 @@ EOT;
 				$fields = $this->get_context_fields( 'view' );
 			}
 		}
-		return new \WP_CLI\Formatter( $assoc_args, $fields );
+		return new \FP_CLI\Formatter( $assoc_args, $fields );
 	}
 
 	/**
@@ -486,7 +486,7 @@ EOT;
 		foreach( $this->get_additional_fields( $this->schema['title'] ) as $field_name => $field ) {
 			// For back-compat, include any field with an empty schema
 			// because it won't be present in $this->get_item_schema().
-			// @see \WP_REST_Controller::get_fields_for_response
+			// @see \FP_REST_Controller::get_fields_for_response
 			if ( is_null( $field['schema'] ) ) {
 				$fields[] = $field_name;
 			}
@@ -500,17 +500,17 @@ EOT;
 	 *
 	 * @param string $object_type
 	 *
-	 * @see \WP_REST_Controller::get_additional_fields
+	 * @see \FP_REST_Controller::get_additional_fields
 	 * @return array
 	 */
 	private function get_additional_fields( $object_type ) {
-		global $wp_rest_additional_fields;
+		global $fp_rest_additional_fields;
 
-		if ( ! $wp_rest_additional_fields || ! isset( $wp_rest_additional_fields[ $object_type ] ) ) {
+		if ( ! $fp_rest_additional_fields || ! isset( $fp_rest_additional_fields[ $object_type ] ) ) {
 			return array();
 		}
 
-		return $wp_rest_additional_fields[ $object_type ];
+		return $fp_rest_additional_fields[ $object_type ];
 	}
 
 
@@ -658,7 +658,7 @@ EOT;
 			$line = \cli\Colors::colorize( "{$color}{$label}" ) . $line . \cli\Colors::colorize( "%n" );
 			$spaces = $spaces - 2;
 		}
-		WP_CLI::line( str_pad( ' ', $spaces ) . $line );
+		FP_CLI::line( str_pad( ' ', $spaces ) . $line );
 	}
 
 	/**

@@ -2,9 +2,9 @@
 /**
  * Generate a list of tags to skip during the test run.
  *
- * Require a minimum version of WordPress:
+ * Require a minimum version of FinPress:
  *
- *   @require-wp-4.0
+ *   @require-fp-4.0
  *   Scenario: Core translation CRUD
  *
  * Then use in bash script:
@@ -32,12 +32,12 @@ function version_tags( $prefix, $current, $operator = '<' ) {
 }
 
 $skip_tags = array_merge(
-	version_tags( 'require-wp', getenv( 'WP_VERSION' ), '<' ),
+	version_tags( 'require-fp', getenv( 'FP_VERSION' ), '<' ),
 	version_tags( 'require-php', PHP_VERSION, '<' ),
 	version_tags( 'less-than-php', PHP_VERSION, '>' )
 );
 
-# Skip Github API tests by default because of rate limiting. See https://github.com/wp-cli/wp-cli/issues/1612
+# Skip Github API tests by default because of rate limiting. See https://github.com/fp-cli/fp-cli/issues/1612
 $skip_tags[] = '@github-api';
 
 if ( !empty( $skip_tags ) ) {

@@ -1,35 +1,35 @@
-Feature: Manage WordPress through endpoints locally
+Feature: Manage FinPress through endpoints locally
 
   Background:
-    Given a WP install
+    Given a FP install
 
-  Scenario: REST endpoints should load as WP-CLI commands
-    When I run `wp help rest`
+  Scenario: REST endpoints should load as FP-CLI commands
+    When I run `fp help rest`
     Then STDOUT should contain:
       """
-      wp rest <command>
+      fp rest <command>
       """
 
-    When I run `wp help rest comment`
+    When I run `fp help rest comment`
     Then STDOUT should contain:
       """
-      wp rest comment <command>
+      fp rest comment <command>
       """
 
-    When I run `wp help rest post`
+    When I run `fp help rest post`
     Then STDOUT should contain:
       """
-      wp rest post <command>
+      fp rest post <command>
       """
 
-    When I run `wp help rest user`
+    When I run `fp help rest user`
     Then STDOUT should contain:
       """
-      wp rest user <command>
+      fp rest user <command>
       """
 
   Scenario: Debug flag should identify errored parts of the bootstrap process
-    Given a wp-content/mu-plugins/rest-endpoint.php file:
+    Given a fp-content/mu-plugins/rest-endpoint.php file:
       """
       <?php
       add_action( 'rest_api_init', function() {
@@ -40,7 +40,7 @@ Feature: Manage WordPress through endpoints locally
       });
       """
 
-    When I run `wp rest --debug`
+    When I run `fp rest --debug`
     Then STDERR should contain:
       """
       Debug (rest): No schema title found for /myplugin/v1/books, skipping REST command registration.

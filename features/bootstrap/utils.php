@@ -1,16 +1,16 @@
 <?php
 
-// Utilities that do NOT depend on WordPress code.
+// Utilities that do NOT depend on FinPress code.
 
-namespace WP_CLI\Utils;
+namespace FP_CLI\Utils;
 
 use \Composer\Semver\Comparator;
 use \Composer\Semver\Semver;
-use \WP_CLI\Dispatcher;
-use \WP_CLI\Iterators\Transform;
+use \FP_CLI\Dispatcher;
+use \FP_CLI\Iterators\Transform;
 
 function inside_phar() {
-	return 0 === strpos( WP_CLI_ROOT, 'phar://' );
+	return 0 === strpos( FP_CLI_ROOT, 'phar://' );
 }
 
 // Files that need to be read by external programs have to be extracted from the Phar archive.
@@ -21,7 +21,7 @@ function extract_from_phar( $path ) {
 
 	$fname = basename( $path );
 
-	$tmp_path = get_temp_dir() . "wp-cli-$fname";
+	$tmp_path = get_temp_dir() . "fp-cli-$fname";
 
 	copy( $path, $tmp_path );
 
@@ -34,7 +34,7 @@ function extract_from_phar( $path ) {
 
 function load_dependencies() {
 	if ( inside_phar() ) {
-		require WP_CLI_ROOT . '/vendor/autoload.php';
+		require FP_CLI_ROOT . '/vendor/autoload.php';
 		return;
 	}
 
@@ -56,14 +56,14 @@ function load_dependencies() {
 
 function get_vendor_paths() {
 	$vendor_paths = array(
-		WP_CLI_ROOT . '/../../../vendor',  // part of a larger project / installed via Composer (preferred)
-		WP_CLI_ROOT . '/vendor',           // top-level project / installed as Git clone
+		FP_CLI_ROOT . '/../../../vendor',  // part of a larger project / installed via Composer (preferred)
+		FP_CLI_ROOT . '/vendor',           // top-level project / installed as Git clone
 	);
-	$maybe_composer_json = WP_CLI_ROOT . '/../../../composer.json';
+	$maybe_composer_json = FP_CLI_ROOT . '/../../../composer.json';
 	if ( file_exists( $maybe_composer_json ) && is_readable( $maybe_composer_json ) ) {
 		$composer = json_decode( file_get_contents( $maybe_composer_json ) );
 		if ( ! empty( $composer->config ) && ! empty( $composer->config->{'vendor-dir'} ) ) {
-			array_unshift( $vendor_paths, WP_CLI_ROOT . '/../../../' . $composer->config->{'vendor-dir'} );
+			array_unshift( $vendor_paths, FP_CLI_ROOT . '/../../../' . $composer->config->{'vendor-dir'} );
 		}
 	}
 	return $vendor_paths;
@@ -75,7 +75,7 @@ function load_file( $path ) {
 }
 
 function load_command( $name ) {
-	$path = WP_CLI_ROOT . "/php/commands/$name.php";
+	$path = FP_CLI_ROOT . "/php/commands/$name.php";
 
 	if ( is_readable( $path ) ) {
 		include_once $path;
@@ -83,7 +83,7 @@ function load_command( $name ) {
 }
 
 function load_all_commands() {
-	$cmd_dir = WP_CLI_ROOT . '/php/commands';
+	$cmd_dir = FP_CLI_ROOT . '/php/commands';
 
 	$iterator = new \DirectoryIterator( $cmd_dir );
 
@@ -216,14 +216,14 @@ function esc_cmd( $cmd ) {
 	return vsprintf( $cmd, array_map( 'escapeshellarg', $args ) );
 }
 
-function locate_wp_config() {
+function locate_fp_config() {
 	static $path;
 
 	if ( null === $path ) {
-		if ( file_exists( ABSPATH . 'wp-config.php' ) )
-			$path = ABSPATH . 'wp-config.php';
-		elseif ( file_exists( ABSPATH . '../wp-config.php' ) && ! file_exists( ABSPATH . '/../wp-settings.php' ) )
-			$path = ABSPATH . '../wp-config.php';
+		if ( file_exists( ABSPATH . 'fp-config.php' ) )
+			$path = ABSPATH . 'fp-config.php';
+		elseif ( file_exists( ABSPATH . '../fp-config.php' ) && ! file_exists( ABSPATH . '/../fp-settings.php' ) )
+			$path = ABSPATH . '../fp-config.php';
 		else
 			$path = false;
 
@@ -234,8 +234,8 @@ function locate_wp_config() {
 	return $path;
 }
 
-function wp_version_compare( $since, $operator ) {
-	return version_compare( str_replace( array( '-src' ), '', $GLOBALS['wp_version'] ), $since, $operator );
+function fp_version_compare( $since, $operator ) {
+	return version_compare( str_replace( array( '-src' ), '', $GLOBALS['fp_version'] ), $since, $operator );
 }
 
 /**
@@ -255,7 +255,7 @@ function wp_version_compare( $since, $operator ) {
  * Render `$items` as an ASCII table:
  *
  * ```
- * WP_CLI\Utils\format_items( 'table', $items, array( 'key', 'value' ) );
+ * FP_CLI\Utils\format_items( 'table', $items, array( 'key', 'value' ) );
  *
  * # +-----+-------+
  * # | key | value |
@@ -267,7 +267,7 @@ function wp_version_compare( $since, $operator ) {
  * Or render `$items` as YAML:
  *
  * ```
- * WP_CLI\Utils\format_items( 'yaml', $items, array( 'key', 'value' ) );
+ * FP_CLI\Utils\format_items( 'yaml', $items, array( 'key', 'value' ) );
  *
  * # ---
  * # -
@@ -285,7 +285,7 @@ function wp_version_compare( $since, $operator ) {
  */
 function format_items( $format, $items, $fields ) {
 	$assoc_args = compact( 'format', 'fields' );
-	$formatter = new \WP_CLI\Formatter( $assoc_args );
+	$formatter = new \FP_CLI\Formatter( $assoc_args );
 	$formatter->display_items( $items );
 }
 
@@ -338,12 +338,12 @@ function pick_fields( $item, $fields ) {
  * @return str|bool       Edited text, if file is saved from editor
  *                        False, if no change to file
  */
-function launch_editor_for_input( $input, $title = 'WP-CLI' ) {
+function launch_editor_for_input( $input, $title = 'FP-CLI' ) {
 
-	$tmpfile = wp_tempnam( $title );
+	$tmpfile = fp_tempnam( $title );
 
 	if ( !$tmpfile )
-		\WP_CLI::error( 'Error creating temporary file.' );
+		\FP_CLI::error( 'Error creating temporary file.' );
 
 	$output = '';
 	file_put_contents( $tmpfile, $input );
@@ -374,7 +374,7 @@ function launch_editor_for_input( $input, $title = 'WP-CLI' ) {
 }
 
 /**
- * @param string MySQL host string, as defined in wp-config.php
+ * @param string MySQL host string, as defined in fp-config.php
  * @return array
  */
 function mysql_host_to_cli_args( $raw_host ) {
@@ -431,7 +431,7 @@ function run_mysql_command( $cmd, $assoc_args, $descriptors = null ) {
  */
 function mustache_render( $template_name, $data ) {
 	if ( ! file_exists( $template_name ) )
-		$template_name = WP_CLI_ROOT . "/templates/$template_name";
+		$template_name = FP_CLI_ROOT . "/templates/$template_name";
 
 	$template = file_get_contents( $template_name );
 
@@ -450,14 +450,14 @@ function mustache_render( $template_name, $data ) {
  * Process bar also indicates elapsed time and expected total time.
  *
  * ```
- * # `wp user generate` ticks progress bar each time a new user is created.
+ * # `fp user generate` ticks progress bar each time a new user is created.
  * #
- * # $ wp user generate --count=500
+ * # $ fp user generate --count=500
  * # Generating users  22 % [=======>                             ] 0:05 / 0:23
  *
- * $progress = \WP_CLI\Utils\make_progress_bar( 'Generating users', $count );
+ * $progress = \FP_CLI\Utils\make_progress_bar( 'Generating users', $count );
  * for ( $i = 0; $i < $count; $i++ ) {
- *     // uses wp_insert_user() to insert the user
+ *     // uses fp_insert_user() to insert the user
  *     $progress->tick();
  * }
  * $progress->finish();
@@ -468,11 +468,11 @@ function mustache_render( $template_name, $data ) {
  *
  * @param string  $message  Text to display before the progress bar.
  * @param integer $count    Total number of ticks to be performed.
- * @return cli\progress\Bar|WP_CLI\NoOp
+ * @return cli\progress\Bar|FP_CLI\NoOp
  */
 function make_progress_bar( $message, $count ) {
 	if ( \cli\Shell::isPiped() )
-		return new \WP_CLI\NoOp;
+		return new \FP_CLI\NoOp;
 
 	return new \cli\progress\Bar( $message, $count );
 }
@@ -518,11 +518,11 @@ function replace_path_consts( $source, $path ) {
  * Wraps the Requests HTTP library to ensure every request includes a cert.
  *
  * ```
- * # `wp core download` verifies the hash for a downloaded WordPress archive
+ * # `fp core download` verifies the hash for a downloaded FinPress archive
  *
  * $md5_response = Utils\http_request( 'GET', $download_url . '.md5' );
  * if ( 20 != substr( $md5_response->status_code, 0, 2 ) ) {
- *      WP_CLI::error( "Couldn't access md5 hash for release (HTTP code {$response->status_code})" );
+ *      FP_CLI::error( "Couldn't access md5 hash for release (HTTP code {$response->status_code})" );
  * }
  * ```
  *
@@ -540,7 +540,7 @@ function http_request( $method, $url, $data = null, $headers = array(), $options
 	if ( inside_phar() ) {
 		// cURL can't read Phar archives
 		$options['verify'] = extract_from_phar(
-		WP_CLI_ROOT . '/vendor' . $cert_path );
+		FP_CLI_ROOT . '/vendor' . $cert_path );
 	} else {
 		foreach( get_vendor_paths() as $vendor_path ) {
 			if ( file_exists( $vendor_path . $cert_path ) ) {
@@ -549,7 +549,7 @@ function http_request( $method, $url, $data = null, $headers = array(), $options
 			}
 		}
 		if ( empty( $options['verify'] ) ){
-			WP_CLI::error_log( "Cannot find SSL certificate." );
+			FP_CLI::error_log( "Cannot find SSL certificate." );
 		}
 	}
 
@@ -558,12 +558,12 @@ function http_request( $method, $url, $data = null, $headers = array(), $options
 		return $request;
 	} catch( \Requests_Exception $ex ) {
 		// Handle SSL certificate issues gracefully
-		\WP_CLI::warning( $ex->getMessage() );
+		\FP_CLI::warning( $ex->getMessage() );
 		$options['verify'] = false;
 		try {
 			return \Requests::request( $url, $headers, $data, $method, $options );
 		} catch( \Requests_Exception $ex ) {
-			\WP_CLI::error( $ex->getMessage() );
+			\FP_CLI::error( $ex->getMessage() );
 		}
 	}
 }
@@ -695,7 +695,7 @@ function get_temp_dir() {
 	}
 
 	if ( ! @is_writable( $temp ) ) {
-		WP_CLI::warning( "Temp directory isn't writable: {$temp}" );
+		FP_CLI::warning( "Temp directory isn't writable: {$temp}" );
 	}
 
 	return $trailingslashit( $temp );

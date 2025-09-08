@@ -1,46 +1,46 @@
-Feature: Manage WordPress posts through the REST API
+Feature: Manage FinPress posts through the REST API
 
   Background:
-    Given a WP install
+    Given a FP install
 
   Scenario: Get the value of an individual post field
-    When I run `wp rest post get 1 --field=title`
+    When I run `fp rest post get 1 --field=title`
     Then STDOUT should be JSON containing:
       """
       {"rendered":"Hello world!"}
       """
 
   Scenario: CUD a post with `--porcelain`
-    When I run `wp rest post create --user=admin --title="Test Post" --porcelain`
+    When I run `fp rest post create --user=admin --title="Test Post" --porcelain`
     Then STDOUT should be a number
     And save STDOUT as {POST_ID}
 
-    When I run `wp rest post update {POST_ID} --user=admin --title="Test Post Two" --porcelain`
+    When I run `fp rest post update {POST_ID} --user=admin --title="Test Post Two" --porcelain`
     Then STDOUT should be a number
 
-    When I run `wp rest post delete {POST_ID} --user=admin --force=true --porcelain`
+    When I run `fp rest post delete {POST_ID} --user=admin --force=true --porcelain`
     Then STDOUT should be a number
 
   Scenario: Generate posts
-    When I run `wp rest post list --format=count`
+    When I run `fp rest post list --format=count`
     Then STDOUT should be:
       """
       1
       """
 
-    When I run `wp rest post generate --user=admin --status=publish --title="Test Post"`
+    When I run `fp rest post generate --user=admin --status=publish --title="Test Post"`
     Then STDERR should be empty
 
-    When I run `wp rest post list --format=count`
+    When I run `fp rest post list --format=count`
     Then STDOUT should be:
       """
       11
       """
 
-    When I run `wp rest post generate --user=admin --status=publish --count=9 --title="Test Post"`
+    When I run `fp rest post generate --user=admin --status=publish --count=9 --title="Test Post"`
     Then STDOUT should be empty
 
-    When I run `wp rest post list --format=count`
+    When I run `fp rest post list --format=count`
     Then STDOUT should be:
       """
       20

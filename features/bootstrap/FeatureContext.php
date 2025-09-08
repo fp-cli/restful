@@ -5,8 +5,8 @@ use Behat\Behat\Context\ClosuredContextInterface,
     Behat\Behat\Context\BehatContext,
     Behat\Behat\Event\SuiteEvent;
 
-use \WP_CLI\Process;
-use \WP_CLI\Utils;
+use \FP_CLI\Process;
+use \FP_CLI\Utils;
 
 // Inside a community package
 if ( file_exists( __DIR__ . '/utils.php' ) ) {
@@ -20,16 +20,16 @@ if ( file_exists( __DIR__ . '/utils.php' ) ) {
 			foreach( $composer->autoload->files as $file ) {
 				$contents .= '  - ' . dirname( dirname( dirname( __FILE__ ) ) ) . '/' . $file;
 			}
-			@mkdir( sys_get_temp_dir() . '/wp-cli-package-test/' );
-			$project_config = sys_get_temp_dir() . '/wp-cli-package-test/config.yml';
+			@mkdir( sys_get_temp_dir() . '/fp-cli-package-test/' );
+			$project_config = sys_get_temp_dir() . '/fp-cli-package-test/config.yml';
 			file_put_contents( $project_config, $contents );
-			putenv( 'WP_CLI_CONFIG_PATH=' . $project_config );
+			putenv( 'FP_CLI_CONFIG_PATH=' . $project_config );
 		}
 	}
-// Inside WP-CLI
+// Inside FP-CLI
 } else {
 	require_once __DIR__ . '/../../php/utils.php';
-	require_once __DIR__ . '/../../php/WP_CLI/Process.php';
+	require_once __DIR__ . '/../../php/FP_CLI/Process.php';
 }
 
 /**
@@ -40,8 +40,8 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 	private static $cache_dir, $suite_cache_dir;
 
 	private static $db_settings = array(
-		'dbname' => 'wp_cli_test',
-		'dbuser' => 'wp_cli_test',
+		'dbname' => 'fp_cli_test',
+		'dbuser' => 'fp_cli_test',
 		'dbpass' => 'password1',
 		'dbhost' => '127.0.0.1',
 	);
@@ -51,32 +51,32 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 	public $variables = array();
 
 	/**
-	 * Get the environment variables required for launched `wp` processes
+	 * Get the environment variables required for launched `fp` processes
 	 * @beforeSuite
 	 */
 	private static function get_process_env_variables() {
-		// Ensure we're using the expected `wp` binary
-		$bin_dir = getenv( 'WP_CLI_BIN_DIR' ) ?: realpath( __DIR__ . "/../../bin" );
+		// Ensure we're using the expected `fp` binary
+		$bin_dir = getenv( 'FP_CLI_BIN_DIR' ) ?: realpath( __DIR__ . "/../../bin" );
 		$env = array(
 			'PATH' =>  $bin_dir . ':' . getenv( 'PATH' ),
 			'BEHAT_RUN' => 1,
-			'HOME' => '/tmp/wp-cli-home',
+			'HOME' => '/tmp/fp-cli-home',
 		);
-		if ( $config_path = getenv( 'WP_CLI_CONFIG_PATH' ) ) {
-			$env['WP_CLI_CONFIG_PATH'] = $config_path;
+		if ( $config_path = getenv( 'FP_CLI_CONFIG_PATH' ) ) {
+			$env['FP_CLI_CONFIG_PATH'] = $config_path;
 		}
 		return $env;
 	}
 
-	// We cache the results of `wp core download` to improve test performance
+	// We cache the results of `fp core download` to improve test performance
 	// Ideally, we'd cache at the HTTP layer for more reliable tests
-	private static function cache_wp_files() {
-		self::$cache_dir = sys_get_temp_dir() . '/wp-cli-test core-download-cache';
+	private static function cache_fp_files() {
+		self::$cache_dir = sys_get_temp_dir() . '/fp-cli-test core-download-cache';
 
-		if ( is_readable( self::$cache_dir . '/wp-config-sample.php' ) )
+		if ( is_readable( self::$cache_dir . '/fp-config-sample.php' ) )
 			return;
 
-		$cmd = Utils\esc_cmd( 'wp core download --force --path=%s', self::$cache_dir );
+		$cmd = Utils\esc_cmd( 'fp core download --force --path=%s', self::$cache_dir );
 		Process::create( $cmd, null, self::get_process_env_variables() )->run_check();
 	}
 
@@ -84,7 +84,7 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 	 * @BeforeSuite
 	 */
 	public static function prepare( SuiteEvent $event ) {
-		self::cache_wp_files();
+		self::cache_fp_files();
 	}
 
 	/**
@@ -108,7 +108,7 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 	 */
 	public function afterScenario( $event ) {
 		if ( isset( $this->variables['RUN_DIR'] ) ) {
-			// remove altered WP install, unless there's an error
+			// remove altered FP install, unless there's an error
 			if ( $event->getResult() < 4 ) {
 				$this->proc( Utils\esc_cmd( 'rm -r %s', $this->variables['RUN_DIR'] ) )->run();
 			}
@@ -148,7 +148,7 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 	}
 
 	public static function create_cache_dir() {
-		self::$suite_cache_dir = sys_get_temp_dir() . '/' . uniqid( "wp-cli-test-suite-cache-", TRUE );
+		self::$suite_cache_dir = sys_get_temp_dir() . '/' . uniqid( "fp-cli-test-suite-cache-", TRUE );
 		mkdir( self::$suite_cache_dir );
 		return self::$suite_cache_dir;
 	}
@@ -189,13 +189,13 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 
 	public function create_run_dir() {
 		if ( !isset( $this->variables['RUN_DIR'] ) ) {
-			$this->variables['RUN_DIR'] = sys_get_temp_dir() . '/' . uniqid( "wp-cli-test-run-", TRUE );
+			$this->variables['RUN_DIR'] = sys_get_temp_dir() . '/' . uniqid( "fp-cli-test-run-", TRUE );
 			mkdir( $this->variables['RUN_DIR'] );
 		}
 	}
 
 	public function build_phar( $version = 'same' ) {
-		$this->variables['PHAR_PATH'] = $this->variables['RUN_DIR'] . '/' . uniqid( "wp-cli-build-", TRUE ) . '.phar';
+		$this->variables['PHAR_PATH'] = $this->variables['RUN_DIR'] . '/' . uniqid( "fp-cli-build-", TRUE ) . '.phar';
 
 		$this->proc( Utils\esc_cmd(
 			'php -dphar.readonly=0 %1$s %2$s --version=%3$s && chmod +x %2$s',
@@ -206,7 +206,7 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 	}
 
 	private function set_cache_dir() {
-		$path = sys_get_temp_dir() . '/wp-cli-test-cache';
+		$path = sys_get_temp_dir() . '/fp-cli-test-cache';
 		$this->proc( Utils\esc_cmd( 'mkdir -p %s', $path ) )->run_check();
 		$this->variables['CACHE_DIR'] = $path;
 	}
@@ -236,7 +236,7 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 
 		$env = self::get_process_env_variables();
 		if ( isset( $this->variables['SUITE_CACHE_DIR'] ) ) {
-			$env['WP_CLI_CACHE_DIR'] = $this->variables['SUITE_CACHE_DIR'];
+			$env['FP_CLI_CACHE_DIR'] = $this->variables['SUITE_CACHE_DIR'];
 		}
 
 		if ( isset( $this->variables['RUN_DIR'] ) ) {
@@ -275,13 +275,13 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 		rename( $this->variables['RUN_DIR'] . "/$src", $this->variables['RUN_DIR'] . "/$dest" );
 	}
 
-	public function add_line_to_wp_config( &$wp_config_code, $line ) {
+	public function add_line_to_fp_config( &$fp_config_code, $line ) {
 		$token = "/* That's all, stop editing!";
 
-		$wp_config_code = str_replace( $token, "$line\n\n$token", $wp_config_code );
+		$fp_config_code = str_replace( $token, "$line\n\n$token", $fp_config_code );
 	}
 
-	public function download_wp( $subdir = '' ) {
+	public function download_fp( $subdir = '' ) {
 		$dest_dir = $this->variables['RUN_DIR'] . "/$subdir";
 
 		if ( $subdir ) {
@@ -291,34 +291,34 @@ class FeatureContext extends BehatContext implements ClosuredContextInterface {
 		$this->proc( Utils\esc_cmd( "cp -r %s/* %s", self::$cache_dir, $dest_dir ) )->run_check();
 
 		// disable emailing
-		mkdir( $dest_dir . '/wp-content/mu-plugins' );
-		copy( __DIR__ . '/../extra/no-mail.php', $dest_dir . '/wp-content/mu-plugins/no-mail.php' );
+		mkdir( $dest_dir . '/fp-content/mu-plugins' );
+		copy( __DIR__ . '/../extra/no-mail.php', $dest_dir . '/fp-content/mu-plugins/no-mail.php' );
 	}
 
 	public function create_config( $subdir = '' ) {
 		$params = self::$db_settings;
-		$params['dbprefix'] = $subdir ?: 'wp_';
+		$params['dbprefix'] = $subdir ?: 'fp_';
 
 		$params['skip-salts'] = true;
-		$this->proc( 'wp core config', $params, $subdir )->run_check();
+		$this->proc( 'fp core config', $params, $subdir )->run_check();
 	}
 
-	public function install_wp( $subdir = '' ) {
+	public function install_fp( $subdir = '' ) {
 		$this->create_db();
 		$this->create_run_dir();
-		$this->download_wp( $subdir );
+		$this->download_fp( $subdir );
 
 		$this->create_config( $subdir );
 
 		$install_args = array(
 			'url' => 'http://example.com',
-			'title' => 'WP CLI Site',
+			'title' => 'FP CLI Site',
 			'admin_user' => 'admin',
 			'admin_email' => 'admin@example.com',
 			'admin_password' => 'password1'
 		);
 
-		$this->proc( 'wp core install', $install_args, $subdir )->run_check();
+		$this->proc( 'fp core install', $install_args, $subdir )->run_check();
 	}
 }
 

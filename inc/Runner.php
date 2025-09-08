@@ -1,11 +1,11 @@
 <?php
 
-namespace WP_REST_CLI;
+namespace FP_REST_CLI;
 
-use WP_CLI;
-use WP_CLI\Utils;
-use WP_REST_Request;
-use WP_REST_Server;
+use FP_CLI;
+use FP_CLI\Utils;
+use FP_REST_Request;
+use FP_REST_Server;
 
 class Runner {
 
@@ -14,18 +14,18 @@ class Runner {
 	 */
 	public static function load_remote_commands() {
 
-		if ( ! isset( WP_CLI::get_runner()->config['http'] ) ) {
+		if ( ! isset( FP_CLI::get_runner()->config['http'] ) ) {
 			return;
 		}
 
-		$http = WP_CLI::get_runner()->config['http'];
+		$http = FP_CLI::get_runner()->config['http'];
 		$api_url = self::auto_discover_api( $http );
 		if ( ! $api_url ) {
-			WP_CLI::error( "Couldn't auto-discover WP REST API endpoint from {$http}." );
+			FP_CLI::error( "Couldn't auto-discover FP REST API endpoint from {$http}." );
 		}
 		$api_index = self::get_api_index( $api_url );
 		if ( ! $api_index ) {
-			WP_CLI::error( "Couldn't find index data from {$api_url}." );
+			FP_CLI::error( "Couldn't find index data from {$api_url}." );
 		}
 		$bits = parse_url( $http );
 		$auth = array();
@@ -36,7 +36,7 @@ class Runner {
 		}
 		foreach( $api_index['routes'] as $route => $route_data ) {
 			if ( empty( $route_data['schema']['title'] ) ) {
-				WP_CLI::debug( "No schema title found for {$route}, skipping REST command registration.", 'rest' );
+				FP_CLI::debug( "No schema title found for {$route}, skipping REST command registration.", 'rest' );
 				continue;
 			}
 			$name = $route_data['schema']['title'];
@@ -44,27 +44,27 @@ class Runner {
 			$rest_command->set_scope( 'http' );
 			$rest_command->set_api_url( $api_url );
 			$rest_command->set_auth( $auth );
-			self::register_route_commands( $rest_command, $route, $route_data, array( 'when' => 'before_wp_load' ) );
+			self::register_route_commands( $rest_command, $route, $route_data, array( 'when' => 'before_fp_load' ) );
 		}
 
 	}
 
-	public static function after_wp_load() {
-		if ( defined( 'WP_INSTALLING' ) && WP_INSTALLING ) {
+	public static function after_fp_load() {
+		if ( defined( 'FP_INSTALLING' ) && FP_INSTALLING ) {
 			return;
 		}
-		if ( ! class_exists( 'WP_REST_Server' ) ) {
+		if ( ! class_exists( 'FP_REST_Server' ) ) {
 			return;
 		}
 
-		global $wp_rest_server;
+		global $fp_rest_server;
 
-		$wp_rest_server = new WP_REST_Server;
-		do_action( 'rest_api_init', $wp_rest_server );
+		$fp_rest_server = new FP_REST_Server;
+		do_action( 'rest_api_init', $fp_rest_server );
 
-		$request = new WP_REST_Request( 'GET', '/' );
+		$request = new FP_REST_Request( 'GET', '/' );
 		$request->set_param( 'context', 'help' );
-		$response = $wp_rest_server->dispatch( $request );
+		$response = $fp_rest_server->dispatch( $request );
 		$response_data = $response->get_data();
 		if ( empty( $response_data ) ) {
 			return;
@@ -72,7 +72,7 @@ class Runner {
 
 		foreach( $response_data['routes'] as $route => $route_data ) {
 			if ( empty( $route_data['schema']['title'] ) ) {
-				WP_CLI::debug( "No schema title found for {$route}, skipping REST command registration.", 'rest' );
+				FP_CLI::debug( "No schema title found for {$route}, skipping REST command registration.", 'rest' );
 				continue;
 			}
 			$name = $route_data['schema']['title'];
@@ -82,7 +82,7 @@ class Runner {
 	}
 
 	/**
-	 * Auto-discover the WP-API index from a given URL
+	 * Auto-discover the FP-API index from a given URL
 	 *
 	 * @param string $url
 	 * @return string|false
@@ -95,13 +95,13 @@ class Runner {
 		if ( empty( $response->headers['link'] ) ) {
 			return false;
 		}
-		if ( ! ( $endpoint = self::discover_wp_api( $response->headers['link'] ) ) ) {
+		if ( ! ( $endpoint = self::discover_fp_api( $response->headers['link'] ) ) ) {
 			return false;
 		}
 		return $endpoint;
 	}
 
-	private static function discover_wp_api( $link_headers ) {
+	private static function discover_fp_api( $link_headers ) {
 		if ( preg_match( '#<([^>]+)> *; *rel="https://api.w.org/"#', $link_headers, $matches ) ) {
 			return $matches[1];
 		}
@@ -125,7 +125,7 @@ class Runner {
 	}
 
 	/**
-	 * Register WP-CLI commands for all endpoints on a route
+	 * Register FP-CLI commands for all endpoints on a route
 	 *
 	 * @param string
 	 * @param array $endpoints
@@ -253,7 +253,7 @@ class Runner {
 			);
 
 			$before_invoke = null;
-			if ( empty( $command_args['when'] ) && WP_CLI::get_config( 'debug' ) ) {
+			if ( empty( $command_args['when'] ) && FP_CLI::get_config( 'debug' ) ) {
 				$before_invoke = function() {
 					if ( ! defined( 'SAVEQUERIES' ) ) {
 						define( 'SAVEQUERIES', true );
@@ -261,14 +261,14 @@ class Runner {
 				};
 			}
 
-			WP_CLI::add_command( "{$parent} {$command}", array( $rest_command, $methods[ $command ] ), array(
+			FP_CLI::add_command( "{$parent} {$command}", array( $rest_command, $methods[ $command ] ), array(
 				'synopsis'      => $synopsis,
 				'when'          => ! empty( $command_args['when'] ) ? $command_args['when'] : '',
 				'before_invoke' => $before_invoke,
 			) );
 
 			if ( 'list' === $command ) {
-				WP_CLI::add_command( "{$parent} diff", array( $rest_command, 'diff_items' ), array(
+				FP_CLI::add_command( "{$parent} diff", array( $rest_command, 'diff_items' ), array(
 					'when' => ! empty( $command_args['when'] ) ? $command_args['when'] : '',
 				) );
 			}
@@ -296,7 +296,7 @@ class Runner {
 				);
 				// Reuse synopsis from 'create' command
 				$generate_synopsis = array_merge( $generate_synopsis, $synopsis );
-				WP_CLI::add_command( "{$parent} generate", array( $rest_command, 'generate_items' ), array(
+				FP_CLI::add_command( "{$parent} generate", array( $rest_command, 'generate_items' ), array(
 					'synopsis'    => $generate_synopsis,
 					'when'        => ! empty( $command_args['when'] ) ? $command_args['when'] : '',
 				) );
@@ -310,7 +310,7 @@ class Runner {
 					'description' => 'The id for the resource.',
 					'optional'    => false,
 				);
-				WP_CLI::add_command( "{$parent} edit", array( $rest_command, 'edit_item' ), array(
+				FP_CLI::add_command( "{$parent} edit", array( $rest_command, 'edit_item' ), array(
 					'synopsis'      => $synopsis,
 					'when'          => ! empty( $command_args['when'] ) ? $command_args['when'] : '',
 				) );
